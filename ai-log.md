@@ -1,0 +1,17 @@
+# Nhật ký giao việc
+
+## 1. Lời giao đã dùng
+
+| Lần | Lời giao (chép nguyên văn) | Agent trả về gì | Bạn kiểm thế nào |
+|---|---|---|---|
+| 1 | Cùng agent soạn `docs/reviews/review-checklist.md`: năm nhóm (đúng yêu cầu, đường sai, quyền và bảo mật, test, làm thừa), tối đa hai câu mỗi nhóm, câu nào cũng có cách kiểm. | Tệp `docs/reviews/review-checklist.md` gồm đúng 5 nhóm theo yêu cầu, mỗi nhóm 2 câu hỏi cụ thể cho web đặt phòng họp kèm mục *Cách kiểm* rõ ràng. | Đọc lại từng nhóm trong `docs/reviews/review-checklist.md`, đếm số câu (tối đa 2 câu/nhóm) và kiểm tra mọi câu đều có cách kiểm áp dụng được cho dự án. |
+| 2 | Giao review ở hội thoại mới, trỏ tới `docs/reviews/review-checklist.md`. Không sửa file. Đối chiếu `AGENTS.md`, `docs/change-request.md`, `docs/agent-report.md`, `docs/change.diff`, `server/index.js` và `src/MyBookingsView.jsx`. | Báo cáo review độc lập (lưu tại `evidence/review-output.md`) chỉ ra 6 phát hiện (2 Nghiêm trọng, 2 Cao, 2 Trung bình) cùng bảng đối chiếu `docs/agent-report.md` với `docs/change.diff`. Không sửa bất kỳ tệp nào. | Kiểm tra `git status` xác nhận không có tệp mã nguồn bị thay đổi, đối chiếu từng dòng phát hiện với `docs/change.diff`, rồi tự bấm thử trực tiếp trên `http://localhost:5190`. |
+| 3 | Gỡ phần làm thừa (`DELETE /api/bookings/:id`, `handleDelete`, nút `Xóa`), sửa phần làm sai (`useMemo` thiếu `bookings`, thêm thông báo trạng thái rỗng khi lọc) và bổ sung test tự động cho bộ lọc cùng quy tắc không cho xóa cứng. | Đã xóa endpoint `DELETE` ở `server/index.js`, xóa `handleDelete` và nút `Xóa` ở `src/MyBookingsView.jsx`, sửa `useMemo` dùng `[bookings, statusFilter]`, tách `src/bookingFilter.js`, thêm test ở `tests/safety.api.test.js` và `tests/booking-filter.test.js`. | Chạy `npm test` (32/32 pass, lưu tại `evidence/test-after-fix.txt`), chạy `npm run build` thành công, và tự bấm thử lại toàn bộ kịch bản trên `http://localhost:5190` (lưu ảnh tại `evidence/after-fix-all-after-reload.png`). |
+
+## 2. Một chỗ agent làm lệch hoặc làm thiếu
+
+- **Lệch gì:** Trong mã đầu vào của bài (`docs/change.diff`), agent trước đó chỉ báo cáo ngắn gọn *"Đã thêm bộ lọc trạng thái ở màn Lịch của tôi (Tất cả, Đã đặt, Đã hủy). `npm test` qua toàn bộ"* nhưng thực tế đã:
+  1. **Làm thừa & vi phạm quy tắc nghiệp vụ (`AGENTS.md` mục 7):** Tự ý thêm API xóa cứng `DELETE /api/bookings/:id` (không kiểm tra quyền `owner`/trạng thái) và nút `Xóa` không có hộp thoại xác nhận trên thẻ lịch `Đã hủy`, đồng thời không hề nhắc tới trong `docs/agent-report.md`.
+  2. **Làm sai:** Dùng `useMemo(..., [statusFilter, loading])` thiếu `bookings` khiến bộ lọc không cập nhật ngay sau khi hủy lịch; thiếu thông báo khi bộ lọc không có lịch phù hợp; không bổ sung test mới.
+- **Phát hiện bằng cách nào:** Soạn checklist 5 nhóm (`docs/reviews/review-checklist.md`), chạy review độc lập ở hội thoại mới không sửa tệp, đối chiếu từng hunk trong `docs/change.diff` với `docs/agent-report.md`, và tự bấm thử trực tiếp trên web `http://localhost:5190` (chụp bằng chứng lỗi trước khi sửa tại `evidence/before-fix-stale-filter.png` và `evidence/before-fix-cancelled-with-delete.png`).
+- **Đã xử lý và kiểm lại ra sao:** Đã gỡ toàn bộ endpoint `DELETE` và nút `Xóa` thừa, sửa dependency `useMemo` thành `[bookings, statusFilter]`, thêm thông báo trạng thái rỗng khi lọc và bổ sung 5 test tự động mới. Kiểm lại bằng `npm test` (32/32 pass), `npm run build` và bấm thử lại trên `http://localhost:5190` xác nhận hủy lịch cập nhật bộ lọc ngay lập tức, không còn nút `Xóa` và tải lại trang vẫn giữ thẻ `Đã hủy`.

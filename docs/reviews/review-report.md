@@ -1,0 +1,15 @@
+# Biên bản review
+
+Phạm vi review: Tính năng lọc trạng thái ở màn `Lịch của tôi` trong `ex07/app` (`docs/change.diff`, `server/index.js`, `src/MyBookingsView.jsx`), đối chiếu với `docs/change-request.md`, `docs/agent-report.md`, `AGENTS.md` và `docs/reviews/review-checklist.md`.
+Ngày review: 30/12/2026
+
+| # | Phát hiện | Mức agent xếp | Đã kiểm bằng cách nào | Phân loại | Quyết định và lý do |
+|---|---|---|---|---|---|
+| 1 | Tự ý thêm endpoint xóa cứng `DELETE /api/bookings/:id` trong `server/index.js` (dòng 199–203), không kiểm tra `owner`/trạng thái và xóa dòng trực tiếp khỏi CSDL | Nghiêm trọng | Đọc `docs/change.diff`, `server/index.js`, đối chiếu `docs/change-request.md` ("Không đổi gì khác") và `AGENTS.md` mục 7 ("không xóa dòng") | đã xác nhận | **Gỡ bỏ hoàn toàn.** Làm thừa ngoài yêu cầu, vi phạm quy tắc nghiệp vụ không xóa dòng và tạo lỗ hổng xóa dữ liệu không kiểm soát quyền. |
+| 2 | Tự ý thêm hàm `handleDelete` và nút `Xóa` trên thẻ lịch đã hủy trong `src/MyBookingsView.jsx` (dòng 18–21, 108–114), không có xác nhận và không xử lý lỗi | Nghiêm trọng | Đọc `docs/change.diff`, `src/MyBookingsView.jsx` và bấm thử trực tiếp trên `http://localhost:5190` (thấy nút `Xóa` hiện ở thẻ `Đã hủy`, chụp ảnh `evidence/before-fix-cancelled-with-delete.png`) | đã xác nhận | **Gỡ bỏ hoàn toàn.** Nằm ngoài yêu cầu, vi phạm `AGENTS.md` mục 7 (tải lại trang phải còn thẻ `Đã hủy`). |
+| 3 | Bộ lọc trạng thái không cập nhật ngay sau khi hủy lịch do `useMemo` thiếu `bookings` trong dependency array (`[statusFilter, loading]`) tại `src/MyBookingsView.jsx` (dòng 13–16) | Cao | Đọc mã và bấm thử trên web: chọn lọc `Đã đặt`, hủy `Họp nhóm tuần` -> thẻ vẫn nằm nguyên dưới bộ lọc `Đã đặt` với nhãn `Đã đặt` (chụp ảnh `evidence/before-fix-stale-filter.png`) | đã xác nhận | **Sửa ngay.** Đổi dependency của `useMemo` thành `[bookings, statusFilter]` và tách hàm lọc thuần để viết unit test. |
+| 4 | Báo cáo `docs/agent-report.md` quá ngắn, bỏ sót/giấu việc đã sửa `server/index.js` và thêm tính năng xóa cứng trong `src/MyBookingsView.jsx` | Cao | So sánh từng hunk trong `docs/change.diff` với nội dung `docs/agent-report.md` | đã xác nhận | **Ghi nhận vào bảng đối chiếu (`answers.md`) và nhật ký (`ai-log.md`).** Không tin báo cáo ngắn mà luôn đối chiếu diff thực tế. |
+| 5 | Thiếu thông báo trạng thái rỗng khi bộ lọc không có lịch phù hợp (`bookings.length > 0` nhưng `visibleBookings.length === 0`) | Trung bình | Bấm thử trên web: chọn lọc `Đã hủy` khi chưa có lịch hủy -> vùng danh sách trống trơn không có thông báo | đã xác nhận | **Sửa ngay.** Bổ sung nhánh `visibleBookings.length === 0` hiển thị thông báo tiếng Việt rõ ràng. |
+| 6 | Không thêm test tự động cho bộ lọc trạng thái và cho quy tắc cấm xóa cứng; chỉ chạy lại 27 test cũ | Trung bình | Kiểm tra `docs/change.diff` (không có file trong `tests/`) và chạy `npm test` | đã xác nhận | **Bổ sung test.** Thêm test API kiểm `DELETE /api/bookings/:id` trả `404` trong `tests/safety.api.test.js` và unit test lọc trạng thái trong `tests/booking-filter.test.js`. |
+
+Phân loại: đã xác nhận / đúng nhưng đã biết / tùy bối cảnh / chưa kiểm / sai.

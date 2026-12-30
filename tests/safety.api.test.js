@@ -56,4 +56,17 @@ describe('Booking API safety', () => {
     });
     assert.equal(moved.status, 409);
   });
+
+  it('rejects DELETE /api/bookings/:id with 404 and preserves the booking record', async () => {
+    assert.equal((await post(JSON.stringify({...valid, date: '2030-05-09'}))).status, 201);
+    const listBefore = (await server.api('/api/bookings?owner=Nam')).body;
+    const target = listBefore.find((booking) => booking.date === '2030-05-09');
+    assert.ok(target);
+
+    const del = await server.api(`/api/bookings/${target.id}`, {method: 'DELETE'});
+    assert.equal(del.status, 404);
+
+    const listAfter = (await server.api('/api/bookings?owner=Nam')).body;
+    assert.ok(listAfter.find((booking) => booking.id === target.id));
+  });
 });
